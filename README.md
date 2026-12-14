@@ -447,7 +447,7 @@ mise run check
 
 Она последовательно запускает:
 
-1. Oxlint с ошибкой на предупреждениях, jactionlint для нашего workflow и проверку `hk.pkl`.
+1. Oxlint с ошибкой на предупреждениях, jactionlint для наших workflows и проверку `hk.pkl`.
 2. Oxfmt в режиме проверки без исправлений.
 3. Сравнение OpenAPI/SDK со свежей генерацией во временном каталоге.
 4. Проверку типов backend, frontend, SDK, конфигов и тестового кода.
@@ -529,8 +529,9 @@ React-страниц и адреса ссылок через React Testing Libra
 Generated-код исключён из линтера и форматтера: за него отвечают генератор,
 проверка актуальности и TypeScript. Lockfile форматирует pnpm. Служебные файлы
 Хекслета `.github/workflows/hexlet-check.yml` и `.github/workflows/README.md`
-не изменяются нашими инструментами. jactionlint проверяет только
-`.github/workflows/quality.yml`; внешние интеграции ShellCheck/Pyflakes отключены,
+не изменяются нашими инструментами. jactionlint проверяет
+`.github/workflows/quality.yml` и `.github/workflows/opencode.yml`;
+внешние интеграции ShellCheck/Pyflakes отключены,
 чтобы набор проверок не зависел от случайно установленных в системе инструментов.
 
 ### Git-хуки
@@ -556,6 +557,30 @@ checkout не сохраняет credentials. Есть ограничение в
 
 Три сценария жизненного цикла из [исходной спецификации #11](https://github.com/chizhovdee/ai-for-developers-project-386/issues/11) входят в обязательный набор Chromium.
 Coverage, mutation testing и дополнительные security gates пока не включены.
+
+### OpenCode по комментариям
+
+Workflow `.github/workflows/opencode.yml` запускает OpenCode V2 по новому комментарию
+с `/oc` или `/opencode` в issue, обсуждении PR или комментарии к строке diff.
+Вызывать агента может только GitHub-пользователь `chizhovdee`; боты и PR из fork
+отсекаются до подготовки окружения. Без команды агент не запускается.
+
+Модель — `opencode-go/deepseek-v4.1-flash#max`. Агент объясняет задачу,
+использует скиллы или по запросу меняет код в ветке и открывает PR.
+Ответ появляется в обсуждении, лог — на вкладке Actions в workflow **OpenCode**.
+Задание ограничено 15 минутами, запуск CLI — 10 минутами; запуски одного issue/PR
+выполняются последовательно. Требуемые скиллы восстанавливаются из lockfile;
+локальные MCP Render и Playwright на раннере отключены.
+
+Например, оставьте новый комментарий:
+
+```text
+/oc explain this issue
+```
+
+Для настройки с нуля, замены ключей и проверки результата используйте
+[docs/opencode-github-setup.md](docs/opencode-github-setup.md).
+До слияния workflow в `main` вызовы по комментариям недоступны.
 
 ## Единый цикл релиза
 
