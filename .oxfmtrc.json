@@ -1,0 +1,16 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "singleQuote": true,
+  "semi": true,
+  "trailingComma": "all",
+  "printWidth": 100,
+  "ignorePatterns": [
+    ".agents/skills/**",
+    "/CHANGELOG.md",
+    "packages/api-contract/generated/**",
+    "packages/api-client/src/generated/**",
+    "pnpm-lock.yaml",
+    ".github/workflows/hexlet-check.yml",
+    ".github/workflows/README.md"
+  ]
+}

@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: calendar-calls
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    # Render injects PORT for web services; the container reads it at startup.
+    # Free services have an ephemeral filesystem, so SQLite is reset on every
+    # deploy, restart, or spin-down. Attach a paid disk for durable data.
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: DATABASE_PATH
+        value: /data/calendar.sqlite
