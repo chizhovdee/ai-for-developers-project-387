@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/chizhovdee/ai-for-developers-project-387/compare/v0.3.0...v0.4.0) (2026-12-14)
+
+
+### Features
+
+* **ci:** подключить OpenCode по комментариям ([#2](https://github.com/chizhovdee/ai-for-developers-project-387/issues/2)) ([229b995](https://github.com/chizhovdee/ai-for-developers-project-387/commit/229b995eadcbc4cca41c4ca6629b46cbeef37ec9))
+
 ## [0.3.0](https://github.com/chizhovdee/ai-for-developers-project-386/compare/v0.2.0...v0.3.0) (2026-12-14)
 
 
