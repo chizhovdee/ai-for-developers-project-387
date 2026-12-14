@@ -89,10 +89,10 @@ env.NODE_ENV = "production"
 run = "pnpm --filter @calendar/backend start"
 
 [tasks.lint]
-description = "Lint code and our workflow, and validate Git hook configuration"
+description = "Lint code and our workflows, and validate Git hook configuration"
 run = [
   "pnpm exec oxlint --deny-warnings .",
-  "jactionlint --shellcheck= --pyflakes= .github/workflows/quality.yml",
+  "jactionlint --shellcheck= --pyflakes= .github/workflows/quality.yml .github/workflows/opencode.yml",
   "hk validate",
 ]
 
