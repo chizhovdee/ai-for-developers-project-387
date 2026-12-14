@@ -1,0 +1,225 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["unicorn", "typescript", "oxc", "react", "jsx-a11y", "vitest"],
+  "categories": {
+    "correctness": "error"
+  },
+  "rules": {
+    "no-debugger": "error",
+    "typescript/no-explicit-any": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "vitest/no-disabled-tests": "error",
+    "vitest/no-focused-tests": "error"
+  },
+  "ignorePatterns": ["packages/api-contract/generated/**", "packages/api-client/src/generated/**"],
+  "overrides": [
+    {
+      "files": ["apps/backend/src/domain/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^([.][.]/)+(services|repositories|storage|http)/",
+                "message": "domain не зависит от services/repositories/storage/http; см. docs/agents/backend.md."
+              },
+              {
+                "regex": "^([.][.]/)+(app|server)([.]js)?$",
+                "message": "domain не импортирует composition root; см. docs/agents/backend.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/backend/src/storage/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^([.][.]/)+(services|repositories|http)/",
+                "message": "storage не зависит от services/repositories/http; см. docs/agents/backend.md."
+              },
+              {
+                "regex": "^([.][.]/)+(app|server)([.]js)?$",
+                "message": "storage не импортирует composition root; см. docs/agents/backend.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/backend/src/repositories/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^([.][.]/)+(services|http)/",
+                "message": "repositories не вызывают services/http; см. docs/agents/backend.md."
+              },
+              {
+                "regex": "^([.][.]/)+(app|server)([.]js)?$",
+                "message": "repositories не импортируют composition root; см. docs/agents/backend.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/backend/src/services/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^([.][.]/)+http/",
+                "message": "services не зависят от http; см. docs/agents/backend.md."
+              },
+              {
+                "regex": "^([.][.]/)+(app|server)([.]js)?$",
+                "message": "services не импортируют composition root; см. docs/agents/backend.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/backend/src/http/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^([.][.]/)+repositories/",
+                "message": "http-адаптер вызывает service, а не repositories напрямую; см. docs/agents/backend.md."
+              },
+              {
+                "regex": "^([.][.]/)+storage/(connection|transaction)([.]js)?$",
+                "message": "http-адаптер не управляет storage connection/transaction; см. docs/agents/backend.md."
+              },
+              {
+                "regex": "^([.][.]/)+(app|server)([.]js)?$",
+                "message": "http не импортирует composition root; см. docs/agents/backend.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/frontend/src/features/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^([.][.]/)+pages/",
+                "message": "feature не импортирует page; см. docs/agents/frontend.md."
+              },
+              {
+                "regex": "^([.][.]/)+(App|main)$",
+                "message": "feature не импортирует shell приложения; см. docs/agents/frontend.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": [
+        "apps/frontend/src/components/**",
+        "apps/frontend/src/hooks/**",
+        "apps/frontend/src/api/**"
+      ],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^([.][.]/)+(pages|features)/",
+                "message": "Нижний модуль не импортирует pages/features; см. docs/agents/frontend.md."
+              },
+              {
+                "regex": "^([.][.]/)+(App|main)$",
+                "message": "Нижний модуль не импортирует shell приложения; см. docs/agents/frontend.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/frontend/src/helpers/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^([.][.]/)+(pages|features|api)/",
+                "message": "helpers — расчёты без React/network; см. docs/agents/frontend.md."
+              },
+              {
+                "regex": "^([.][.]/)+(App|main)$",
+                "message": "helpers не импортируют shell приложения; см. docs/agents/frontend.md."
+              },
+              {
+                "regex": "^(react|react-dom)($|/)",
+                "message": "helpers — расчёты без React; см. docs/agents/frontend.md."
+              },
+              {
+                "regex": "^@tanstack/react-(query|router)($|/)",
+                "message": "helpers — расчёты без React Query/Router; см. docs/agents/frontend.md."
+              },
+              {
+                "regex": "^@calendar/api-client($|/)",
+                "allowTypeImports": true,
+                "message": "helpers используют только типы SDK, не runtime API; см. docs/agents/frontend.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["apps/frontend/src/pages/**"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "regex": "^([.][.]/)+api/client($|/)",
+                "message": "page не разбирает HTTP-статусы/доменные коды; это ответственность feature/api; см. docs/agents/frontend.md."
+              },
+              {
+                "regex": "^([.][.]/)+(App|main)$",
+                "message": "page не импортирует shell приложения; см. docs/agents/frontend.md."
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "tests/**"],
+      "rules": {
+        "no-restricted-imports": "off"
+      }
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "servers": {
+      "playwright": {
+        "type": "local",
+        "command": [
+          "pnpm",
+          "exec",
+          "playwright-mcp",
+          "--headless",
+          "--isolated",
+          "--output-dir",
+          ".playwright-mcp"
+        ]
+      },
+      "render": {
+        "type": "remote",
+        "url": "https://mcp.render.com/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {file:~/.secrets/render-api-key}"
+        }
+      }
+    }
+  }
+}

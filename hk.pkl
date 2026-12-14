@@ -1,0 +1,27 @@
+amends "hk:/Config.pkl"
+
+hooks {
+  ["pre-commit"] {
+    fix = false
+    stage = false
+    stash = "none"
+    steps {
+      ["lint"] {
+        check = "mise run lint"
+      }
+      ["format"] {
+        check = "mise run format:check"
+      }
+    }
+  }
+  ["pre-push"] {
+    fix = false
+    stage = false
+    stash = "none"
+    steps {
+      ["check"] {
+        check = "mise run check"
+      }
+    }
+  }
+}

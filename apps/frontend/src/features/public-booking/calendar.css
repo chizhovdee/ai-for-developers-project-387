@@ -1,0 +1,103 @@
+.availability {
+  max-width: 920px;
+  margin-block: 28px;
+  padding: clamp(12px, 3vw, 24px);
+  border-radius: 20px;
+  background: #ffffffeb;
+  overflow-wrap: anywhere;
+}
+.availability-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  gap: 28px;
+  align-items: start;
+}
+.calendar-panel,
+.slots-panel {
+  min-width: 0;
+}
+.slots-panel {
+  padding-left: 24px;
+  border-left: 1px solid #d5dfeb;
+}
+.slots-panel h3 {
+  margin-block: 0 16px;
+  font-size: 17px;
+}
+.calendar-navigation {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.calendar-navigation h3 {
+  margin-block: 0 16px;
+  font-size: 17px;
+  text-align: center;
+}
+.calendar-navigation button {
+  min-width: 44px;
+  min-height: 44px;
+}
+.availability button[aria-pressed='true'] {
+  background: #c2410c;
+  border-color: #c2410c;
+  color: #fff;
+}
+.availability button[aria-pressed='true']:hover {
+  background: #9a3412;
+}
+.availability button:focus-visible {
+  outline: 3px solid #9a3412;
+  outline-offset: 3px;
+}
+.calendar-month {
+  width: 100%;
+  table-layout: fixed;
+  border-spacing: 3px 6px;
+}
+.calendar-month th {
+  font-size: 13px;
+}
+.calendar-month td {
+  text-align: center;
+  padding: 0;
+}
+.calendar-month button {
+  width: 100%;
+  min-height: 44px;
+  padding: 2px;
+}
+.slot-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(84px, 100%), 1fr));
+  gap: 10px;
+  max-height: 310px;
+  overflow-y: auto;
+  padding: 8px;
+  scrollbar-gutter: stable;
+}
+.slot-button {
+  height: auto;
+  min-height: 44px;
+  padding: 10px;
+}
+.slot-button .mantine-Button-label {
+  white-space: normal;
+}
+@media (max-width: 760px) {
+  .availability-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+  .calendar-panel {
+    width: 100%;
+    max-width: 400px;
+  }
+  .slots-panel {
+    padding-left: 0;
+    padding-top: 20px;
+    border-left: 0;
+    border-top: 1px solid #d5dfeb;
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "lsp": {
+    "tsp-server": {
+      "binary": {
+        "path": "mise",
+        "arguments": [
+          "exec",
+          "--",
+          "node",
+          "packages/api-contract/node_modules/@typespec/compiler/cmd/tsp-server.js",
+          "--stdio"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,73 @@
+/* Presentation shared by public types, owner types and booking records. */
+.types-page {
+  padding-block: 64px;
+  overflow-wrap: anywhere;
+}
+.types-page h1 {
+  font-size: clamp(32px, 5vw, 48px);
+  overflow-wrap: anywhere;
+}
+.type-list {
+  display: grid;
+  gap: 20px;
+  margin-block: 24px;
+}
+.type-card {
+  min-width: 0;
+  padding: clamp(16px, 3vw, 28px);
+  background: #ffffffeb;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+.type-description {
+  margin-block: 16px;
+  padding-left: 16px;
+  border-left: 3px solid #d5dfeb;
+  color: #435168;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+.type-actions {
+  margin-top: 16px;
+}
+.duration-metadata {
+  align-self: flex-start;
+  max-width: 100%;
+  margin-block: 8px 16px;
+  color: #59677a;
+  font-size: 14px;
+}
+.meeting-time {
+  display: grid;
+  gap: 8px;
+  margin-block: 16px;
+  padding: 16px;
+  border: 1px solid #d5dfeb;
+  border-left: 4px solid #c2410c;
+  border-radius: 12px;
+  background: #f0f7fc;
+  line-height: 1.6;
+}
+.meeting-time > span {
+  color: #435168;
+  font-size: 14px;
+}
+.meeting-time time {
+  font-size: 18px;
+  font-weight: 650;
+}
+.operation-status {
+  display: block;
+  margin-block: 16px;
+}
+.booking-details {
+  max-width: 700px;
+  margin-block: 24px;
+}
+.booking-details dt {
+  font-weight: 650;
+}
+.booking-details dd {
+  margin: 4px 0 16px;
+}

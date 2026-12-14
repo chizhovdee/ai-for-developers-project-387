@@ -1,0 +1,144 @@
+min_version = "2026.11.3"
+
+[settings]
+experimental = true
+
+[tools]
+node = "24.23.0"
+pnpm = "12.26.0"
+hk = "2.15.0"
+pitchfork = "2.37.0"
+jactionlint = "2.7.1"
+
+[env]
+HOST = "127.0.0.1"
+PORT = "3000"
+FRONTEND_PORT = "5173"
+
+[hooks]
+postinstall = { task = "setup" }
+
+[tasks.install]
+description = "Install dependencies exactly as recorded in the lockfile"
+run = "pnpm install --frozen-lockfile --ignore-scripts"
+
+[tasks."hooks:install"]
+description = "Validate hk and install repository hooks outside CI"
+run = [
+  "hk validate",
+  """
+  if [ "${CI:-}" = "true" ]; then
+    echo "Skipping Git hook installation in CI"
+  else
+    hk install --mise
+  fi
+  """,
+]
+
+[tasks."skills:install"]
+description = "Restore agent skills from skills-lock.json"
+run = """
+if [ "${CI:-}" = "true" ]; then
+  echo "Skipping agent skills installation in CI"
+else
+  pnpm dlx skills@1.11.0 install
+fi
+"""
+
+[tasks.setup]
+description = "Install project dependencies, prepare Git hooks and restore agent skills"
+run = [{ task = "install" }, { task = "hooks:install" }, { task = "skills:install" }]
+
+[tasks.generate]
+description = "Generate OpenAPI from TypeSpec and the frontend SDK"
+run = [
+  "pnpm --filter @calendar/api-contract generate",
+  "pnpm --filter @calendar/api-client generate",
+]
+
+[tasks.typecheck]
+description = "Check backend, frontend, configuration and SDK types"
+depends = ["generate"]
+run = [
+  "pnpm --filter @calendar/backend typecheck",
+  "pnpm --filter @calendar/frontend typecheck",
+  "pnpm --filter @calendar/frontend typecheck:config",
+  "pnpm --filter @calendar/api-client typecheck",
+  "pnpm exec tsc --noEmit -p tsconfig.json",
+]
+
+[tasks.build]
+description = "Build the frontend and backend for production"
+depends = ["generate"]
+run = ["pnpm --filter @calendar/frontend build", "pnpm --filter @calendar/backend build"]
+
+[tasks."dev:backend"]
+description = "Run the backend in watch mode"
+env.NODE_ENV = "development"
+run = "pnpm --filter @calendar/backend dev"
+
+[tasks."dev:frontend"]
+description = "Run the Vite development server"
+depends = ["generate"]
+env.NODE_ENV = "development"
+run = "pnpm --filter @calendar/frontend dev"
+
+[tasks.start]
+description = "Run the built production monolith"
+env.NODE_ENV = "production"
+run = "pnpm --filter @calendar/backend start"
+
+[tasks.lint]
+description = "Lint code and our workflow, and validate Git hook configuration"
+run = [
+  "pnpm exec oxlint --deny-warnings .",
+  "jactionlint --shellcheck= --pyflakes= .github/workflows/quality.yml",
+  "hk validate",
+]
+
+[tasks.format]
+description = "Format handwritten source and configuration"
+run = "pnpm exec oxfmt --write ."
+
+[tasks."format:check"]
+description = "Check handwritten formatting and the generated release-note exemption"
+run = ["pnpm exec oxfmt --check .", "pnpm exec tsx scripts/check-release-format.ts"]
+
+[tasks."generated:check"]
+description = "Compare OpenAPI and SDK with fresh output without modifying them"
+run = "pnpm exec tsx scripts/check-generated.ts"
+
+[tasks.test]
+description = "Build and test the production application"
+depends = ["build"]
+env.TZ = "UTC"
+run = "pnpm exec vitest run"
+
+[tasks."browser:install"]
+description = "Explicitly install Chromium (and system libraries in CI)"
+run = "pnpm exec playwright install --with-deps chromium"
+
+[tasks."test:browser"]
+description = "Test the built production monolith in Chromium"
+env.TZ = "UTC"
+run = "pnpm exec playwright test"
+
+[tasks.check]
+description = "Run every quality gate and the production smoke test"
+run = [
+  { task = "lint" },
+  { task = "format:check" },
+  { task = "generated:check" },
+  { task = "typecheck" },
+  { task = "test" },
+  { task = "test:browser" },
+]
+
+[daemons.backend]
+task = "dev:backend"
+ready_cmd = 'curl --fail --silent --max-time 2 "http://${HOST}:${PORT}/api/health"'
+
+[daemons.frontend]
+task = "dev:frontend"
+depends = ["backend"]
+ready_cmd = 'curl --fail --silent --max-time 2 "http://${HOST}:${FRONTEND_PORT}/"'

@@ -1,0 +1,31 @@
+{
+  "name": "@calendar/frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "typecheck:config": "tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "@calendar/api-client": "workspace:*",
+    "@mantine/core": "9.9.0",
+    "@mantine/hooks": "9.9.0",
+    "@tanstack/react-query": "5.108.7",
+    "@tanstack/react-router": "1.171.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "postcss": "8.5.34",
+    "postcss-preset-mantine": "1.18.0",
+    "postcss-simple-vars": "7.0.1",
+    "vite": "8.4.1"
+  }
+}
