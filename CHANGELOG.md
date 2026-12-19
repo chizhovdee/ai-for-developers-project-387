@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.1](https://github.com/chizhovdee/ai-for-developers-project-387/compare/v0.6.0...v0.6.1) (2026-12-19)
+
+
+### Bug Fixes
+
+* **ci:** соблюдать этапы работы GitHub-агента ([#11](https://github.com/chizhovdee/ai-for-developers-project-387/issues/11)) ([3eff917](https://github.com/chizhovdee/ai-for-developers-project-387/commit/3eff917cfe46fae991c7d12da0e2dca40e8bd87e))
+
 ## [0.6.0](https://github.com/chizhovdee/ai-for-developers-project-387/compare/v0.5.0...v0.6.0) (2026-12-19)
 
 
