@@ -84,6 +84,8 @@ for (const width of [1440, 320]) {
       await checkMetadata();
       await page.keyboard.press('Tab');
       await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Tab');
       await expect(nav.getByRole('link', { name: 'Типы встреч' })).toBeFocused();
       measurements['navFocus'] = await page.locator(':focus').evaluate((element) => {
         const style = getComputedStyle(element);

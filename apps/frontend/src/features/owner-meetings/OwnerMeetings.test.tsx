@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { renderRoute } from '../../test/render';
 import type { Booking } from '@calendar/api-client';
@@ -124,7 +124,7 @@ for (const failure of ['http', 'network']) {
   });
 }
 
-test('owner entry opens types and both sections navigate on the client; guest home has no management links', async () => {
+test('owner entry opens types and both sections navigate on the client; guest home keeps only the header menu', async () => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async () =>
@@ -149,7 +149,7 @@ test('owner entry opens types and both sections navigate on the client; guest ho
   await screen.findByRole('heading', { name: 'Предстоящие и текущие встречи' });
   fireEvent.click(screen.getByRole('link', { name: 'Запись на звонок' }));
   await screen.findByRole('heading', { level: 1, name: 'Запись на звонок' });
-  expect(
-    screen.getAllByRole('link').some((link) => link.getAttribute('href')?.startsWith('/owner')),
-  ).toBe(false);
+  const headerMenu = within(screen.getByRole('navigation', { name: 'Основная навигация' }));
+  expect(headerMenu.getByRole('link', { name: 'Админка' }).getAttribute('href')).toBe('/owner');
+  expect(screen.queryByRole('navigation', { name: 'Разделы владельца' })).toBeNull();
 });

@@ -77,6 +77,93 @@ test('навигация владельца отмечает текущую ст
   ).toBe('page');
 });
 
+test('меню в шапке ведёт в разделы гостя и владельца и выделяет текущий', async () => {
+  const history = renderApp('/book');
+  await screen.findByRole('navigation', { name: 'Основная навигация' });
+  const headerMenu = () => within(screen.getByRole('navigation', { name: 'Основная навигация' }));
+  const guestLink = headerMenu().getByRole('link', { name: 'Записаться' });
+  const adminLink = headerMenu().getByRole('link', { name: 'Админка' });
+  expect(guestLink.getAttribute('href')).toBe('/book');
+  expect(guestLink.getAttribute('aria-current')).toBe('page');
+  expect(adminLink.getAttribute('href')).toBe('/owner');
+  expect(adminLink.getAttribute('aria-current')).toBeNull();
+
+  fireEvent.click(adminLink);
+  await waitFor(() => expect(history.location.pathname).toBe('/owner/types'));
+  await screen.findByRole('navigation', { name: 'Разделы владельца' });
+  expect(headerMenu().getByRole('link', { name: 'Админка' }).getAttribute('aria-current')).toBe(
+    'page',
+  );
+  expect(
+    headerMenu().getByRole('link', { name: 'Записаться' }).getAttribute('aria-current'),
+  ).toBeNull();
+
+  fireEvent.click(
+    within(screen.getByRole('navigation', { name: 'Разделы владельца' })).getByRole('link', {
+      name: 'Предстоящие и текущие встречи',
+    }),
+  );
+  await waitFor(() => expect(history.location.pathname).toBe('/owner/meetings'));
+  expect(headerMenu().getByRole('link', { name: 'Админка' }).getAttribute('aria-current')).toBe(
+    'page',
+  );
+
+  fireEvent.click(headerMenu().getByRole('link', { name: 'Записаться' }));
+  await waitFor(() => expect(history.location.pathname).toBe('/book'));
+  expect(screen.queryByRole('navigation', { name: 'Разделы владельца' })).toBeNull();
+  expect(headerMenu().getByRole('link', { name: 'Записаться' }).getAttribute('aria-current')).toBe(
+    'page',
+  );
+  expect(
+    headerMenu().getByRole('link', { name: 'Админка' }).getAttribute('aria-current'),
+  ).toBeNull();
+});
+
+for (const location of ['/book/intro', '/bookings/1']) {
+  test(`${location}: меню в шапке остаётся доступным, логотип ведёт на главную`, async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (request: Request) =>
+        request.url.endsWith('/bookings/1')
+          ? Response.json({
+              serverNow: '2026-12-28T05:00:00.000Z',
+              booking: {
+                id: 1,
+                meetingTypeId: 1,
+                meetingTypeCode: 'intro',
+                meetingTypeName: 'Знакомство',
+                durationMinutes: 30,
+                meetingTypeDeleted: false,
+                startsAt: '2026-12-28T06:00:00.000Z',
+                endsAt: '2026-12-28T06:30:00.000Z',
+                guestName: 'Гость',
+                guestEmail: 'guest@example.test',
+                note: null,
+                status: 'confirmed',
+              },
+            })
+          : Response.json({
+              id: 1,
+              code: 'intro',
+              name: 'Знакомство',
+              description: 'Первый звонок',
+              durationMinutes: 30,
+            }),
+      ),
+    );
+    renderApp(location);
+    const headerMenu = within(
+      await screen.findByRole('navigation', { name: 'Основная навигация' }),
+    );
+    expect(headerMenu.getByRole('link', { name: 'Записаться' }).getAttribute('href')).toBe('/book');
+    expect(headerMenu.getByRole('link', { name: 'Админка' }).getAttribute('href')).toBe('/owner');
+    expect(headerMenu.getByRole('link', { name: 'Записаться' }).getAttribute('aria-current')).toBe(
+      location.startsWith('/book/') ? 'page' : null,
+    );
+    expect(screen.getByRole('link', { name: 'Запись на звонок' }).getAttribute('href')).toBe('/');
+  });
+}
+
 test('гость видит объяснение записи и переход к ней', async () => {
   renderApp();
 
