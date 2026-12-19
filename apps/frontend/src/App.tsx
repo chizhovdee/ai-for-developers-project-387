@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, Link, Outlet, redirect } from '@tanstack/
 import './App.css';
 import './components/meeting-presentation.css';
 import './components/navigation.css';
+import { SiteNavigation } from './components/SiteNavigation';
 import { LandingPage } from './pages/LandingPage';
 import { MeetingTypesPage } from './pages/MeetingTypesPage';
 import { MeetingTypePage } from './pages/MeetingTypePage';
@@ -29,6 +30,7 @@ function App() {
           </svg>
           <span>Запись на звонок</span>
         </Link>
+        <SiteNavigation />
       </header>
       <Outlet />
     </div>
