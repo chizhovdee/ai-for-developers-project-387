@@ -57,7 +57,7 @@ jobs:
           test -n "$OPENCODE_API_KEY"
           export OPENCODE_CONFIG_CONTENT
           OPENCODE_CONFIG_CONTENT=$(cat .github/opencode-review.json)
-          timeout -k 10s 600s opencode run --standalone --archived --log-level info \
+          timeout -k 10s 600s opencode run --standalone --archived --print-logs --log-level info \
             --model 'opencode-go/deepseek-v4.1-flash#max' --agent plan --format json \
             "Review PR #$PR_NUMBER in $GH_REPO at head SHA $HEAD_SHA.
             Read AGENTS.md and REVIEW.md explicitly, then the PR body and diff.
@@ -74,7 +74,7 @@ jobs:
             Run each gh and git command separately, without pipes or redirection.
             Do not modify files, create commits, approve, merge or publish comments.
             Return the review as Markdown in Russian, including the reviewed SHA." \
-            < /dev/null > "$RUNNER_TEMP/opencode-review.jsonl"
+            < /dev/null | tee "$RUNNER_TEMP/opencode-review.jsonl"
           jq -sr 'map(select(.type == "text") | .part.text) | last // empty' \
             "$RUNNER_TEMP/opencode-review.jsonl" > "$RUNNER_TEMP/opencode-review.md"
           test -s "$RUNNER_TEMP/opencode-review.md"

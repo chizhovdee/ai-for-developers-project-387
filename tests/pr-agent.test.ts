@@ -331,4 +331,11 @@ if (args.includes('POST')) {
     expect(config.mcp.servers.render.disabled).toBe(true);
     expect(config.mcp.servers.playwright.disabled).toBe(true);
   });
+
+  it('keeps reviewer progress visible when a timed-out run cannot publish a summary', async () => {
+    const workflow = await readFile('.github/workflows/opencode-review.yml', 'utf8');
+    expect(workflow).toContain('--print-logs --log-level info');
+    expect(workflow).toContain('< /dev/null | tee "$RUNNER_TEMP/opencode-review.jsonl"');
+    expect(workflow).toContain('set -euo pipefail');
+  });
 });
