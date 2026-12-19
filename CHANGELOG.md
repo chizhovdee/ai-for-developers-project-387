@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.0](https://github.com/chizhovdee/ai-for-developers-project-387/compare/v0.6.2...v0.7.0) (2026-12-19)
+
+
+### Features
+
+* **frontend:** порядок полей, автофокус и подсказка в форме типа встречи ([#18](https://github.com/chizhovdee/ai-for-developers-project-387/issues/18)) ([5f80856](https://github.com/chizhovdee/ai-for-developers-project-387/commit/5f80856dfa6cbe4d4ae9d901ee6e70d6b37a2730)), closes [#13](https://github.com/chizhovdee/ai-for-developers-project-387/issues/13)
+
 ## [0.6.2](https://github.com/chizhovdee/ai-for-developers-project-387/compare/v0.6.1...v0.6.2) (2026-12-19)
 
 
