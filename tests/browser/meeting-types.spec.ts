@@ -1,10 +1,16 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { startProduction } from '../helpers/production';
 import { createMeetingType } from '../../packages/api-client/src/generated';
 import { insertBooking } from '../helpers/bookings';
+
+async function expectNoHorizontalOverflow(page: Page) {
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(
+    true,
+  );
+}
 
 test('владелец создаёт тип; гость бронирует; постоянная страница и список владельца показывают запись', async ({
   page,
@@ -77,136 +83,133 @@ test('владелец создаёт тип; гость бронирует; п�
   }
 });
 
-test('320px: порядок полей, фокус на названии, подсказка о коде, занятый код и сброс черновика', async ({
-  page,
-}) => {
-  const directory = await mkdtemp(path.join(os.tmpdir(), 'calendar-browser-'));
-  const server = await startProduction(path.join(directory, 'calendar.sqlite'));
-  try {
-    const code = 'a'.repeat(64);
-    const name = 'Я'.repeat(100);
-    const description = 'Д'.repeat(2000);
-    await createMeetingType({
-      baseUrl: server.address,
-      body: { code, name, description, durationMinutes: 480 },
-      throwOnError: true,
-    });
-    await page.setViewportSize({ width: 320, height: 720 });
-    await page.goto(`${server.address}/owner/types`);
-    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
-    const createButton = page.getByRole('button', { name: 'Создать тип встречи' });
-    await createButton.click();
-    const dialog = page.getByRole('dialog', { name: 'Новый тип встречи' });
-    await expect(dialog).toBeVisible();
-    const nameField = dialog.getByLabel('Название');
-    const codeField = dialog.getByLabel('Публичный код');
-    const descriptionField = dialog.getByLabel('Описание');
-    const durationField = dialog.getByLabel('Длительность, минуты');
-    await expect(nameField).toBeFocused();
-    expect(await nameField.evaluate((element) => getComputedStyle(element).outline)).toContain(
-      '3px',
-    );
-    const boxes = [];
-    for (const field of [nameField, codeField, descriptionField, durationField]) {
-      const box = await field.boundingBox();
-      expect(box).not.toBeNull();
-      boxes.push(box!);
-    }
-    for (let index = 0; index < boxes.length - 1; index++) {
-      expect(boxes[index + 1]!.y).toBeGreaterThan(boxes[index]!.y);
-    }
-    const codeHint = dialog.getByText(/1–64 строчных латинских/);
-    await expect(codeHint).toBeVisible();
-    await expect(codeHint).toContainText('одиночные дефисы внутри');
-    expect(
-      await codeHint.evaluate((element) => {
-        const codeInput = document.getElementById('code')!;
-        const descriptionInput = document.getElementById('description')!;
-        return {
-          afterCode: Boolean(
-            codeInput.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING,
-          ),
-          beforeDescription: Boolean(
-            element.compareDocumentPosition(descriptionInput) & Node.DOCUMENT_POSITION_FOLLOWING,
-          ),
-        };
-      }),
-    ).toEqual({ afterCode: true, beforeDescription: true });
-    const codeBox = await codeField.boundingBox();
-    const hintBox = await codeHint.boundingBox();
-    const descriptionBox = await descriptionField.boundingBox();
-    expect(hintBox).not.toBeNull();
-    expect(hintBox!.y).toBeGreaterThan(codeBox!.y + codeBox!.height);
-    expect(descriptionBox!.y).toBeGreaterThan(hintBox!.y + hintBox!.height);
-    const constraints = dialog.getByText(/описание до 2000 символов/);
-    await expect(constraints).toBeVisible();
-    await expect(constraints).toContainText('Название до 100');
-    await expect(constraints).toContainText('Длительность 5–480 минут, шаг 5');
-
-    await page.keyboard.press('Tab');
-    await expect(codeField).toBeFocused();
-    expect(await codeField.evaluate((element) => getComputedStyle(element).outline)).toContain(
-      '3px',
-    );
-    await page.keyboard.press('Tab');
-    await expect(descriptionField).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(durationField).toBeFocused();
-    for (let step = 0; step < 10; step++) {
-      await page.locator(':focus').press('Tab');
+for (const viewport of [
+  { width: 320, height: 720 },
+  { width: 1280, height: 800 },
+]) {
+  test(`${viewport.width}px: порядок полей, фокус на названии, подсказка о коде, занятый код и сброс черновика`, async ({
+    page,
+  }) => {
+    const directory = await mkdtemp(path.join(os.tmpdir(), 'calendar-browser-'));
+    const server = await startProduction(path.join(directory, 'calendar.sqlite'));
+    try {
+      const code = 'a'.repeat(64);
+      const name = 'Я'.repeat(100);
+      const description = 'Д'.repeat(2000);
+      await createMeetingType({
+        baseUrl: server.address,
+        body: { code, name, description, durationMinutes: 480 },
+        throwOnError: true,
+      });
+      await page.setViewportSize(viewport);
+      await page.goto(`${server.address}/owner/types`);
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+      const createButton = page.getByRole('button', { name: 'Создать тип встречи' });
+      await createButton.click();
+      const dialog = page.getByRole('dialog', { name: 'Новый тип встречи' });
+      await expect(dialog).toBeVisible();
+      const nameField = dialog.getByLabel('Название');
+      const codeField = dialog.getByLabel('Публичный код');
+      const descriptionField = dialog.getByLabel('Описание');
+      const durationField = dialog.getByLabel('Длительность, минуты');
+      await expect(nameField).toBeFocused();
+      expect(await nameField.evaluate((element) => getComputedStyle(element).outline)).toContain(
+        '3px',
+      );
+      const boxes = [];
+      for (const field of [nameField, codeField, descriptionField, durationField]) {
+        const box = await field.boundingBox();
+        expect(box).not.toBeNull();
+        boxes.push(box!);
+      }
+      for (let index = 0; index < boxes.length - 1; index++) {
+        expect(boxes[index + 1]!.y).toBeGreaterThan(boxes[index]!.y);
+      }
+      const codeHint = dialog.getByText(/1–64 строчных латинских/);
+      await expect(codeHint).toBeVisible();
+      await expect(codeHint).toContainText('одиночные дефисы внутри');
       expect(
-        await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))),
-      ).toBe(true);
-    }
+        await codeHint.evaluate((element) => {
+          const codeInput = document.getElementById('code')!;
+          const descriptionInput = document.getElementById('description')!;
+          return {
+            afterCode: Boolean(
+              codeInput.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING,
+            ),
+            beforeDescription: Boolean(
+              element.compareDocumentPosition(descriptionInput) & Node.DOCUMENT_POSITION_FOLLOWING,
+            ),
+          };
+        }),
+      ).toEqual({ afterCode: true, beforeDescription: true });
+      const codeBox = await codeField.boundingBox();
+      const hintBox = await codeHint.boundingBox();
+      const descriptionBox = await descriptionField.boundingBox();
+      expect(hintBox).not.toBeNull();
+      expect(hintBox!.y).toBeGreaterThan(codeBox!.y + codeBox!.height);
+      expect(descriptionBox!.y).toBeGreaterThan(hintBox!.y + hintBox!.height);
+      const constraints = dialog.getByText(/описание до 2000 символов/);
+      await expect(constraints).toBeVisible();
+      await expect(constraints).toContainText('Название до 100');
+      await expect(constraints).toContainText('Длительность 5–480 минут, шаг 5');
 
-    const draftName = 'Ч'.repeat(100);
-    await nameField.fill(draftName);
-    await codeField.fill(code);
-    await descriptionField.fill(description);
-    await durationField.fill('480');
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
-    expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
-      true,
-    );
-    await dialog.getByRole('button', { name: 'Создать', exact: true }).click();
-    await expect(dialog.getByRole('alert')).toContainText('Этот код уже занят');
-    await expect(codeField).toHaveAttribute('aria-invalid', 'true');
-    await expect(nameField).toHaveValue(draftName);
-    await expect(codeField).toHaveValue(code);
-    await expect(descriptionField).toHaveValue(description);
-    await expect(durationField).toHaveValue('480');
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
-    await page.keyboard.press('Escape');
-    await expect(dialog).not.toBeVisible();
-    await expect(createButton).toBeFocused();
-    await createButton.click();
-    await expect(dialog).toBeVisible();
-    await expect(nameField).toBeFocused();
-    await expect(nameField).toHaveValue('');
-    await expect(codeField).toHaveValue('');
-    await expect(descriptionField).toHaveValue('');
-    await expect(durationField).toHaveValue('');
-    await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
-    await expect(dialog).not.toBeVisible();
-    const publicLink = page.getByRole('link', { name: 'Открыть страницу записи' });
-    await expect(publicLink).toHaveAttribute('href', `/book/${code}`);
-    await publicLink.click();
-    await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
-  } finally {
-    await server.stop();
-    await rm(directory, { recursive: true, force: true });
-  }
-});
+      await page.keyboard.press('Tab');
+      await expect(codeField).toBeFocused();
+      expect(await codeField.evaluate((element) => getComputedStyle(element).outline)).toContain(
+        '3px',
+      );
+      await page.keyboard.press('Tab');
+      await expect(descriptionField).toBeFocused();
+      await page.keyboard.press('Tab');
+      await expect(durationField).toBeFocused();
+      for (let step = 0; step < 10; step++) {
+        await page.locator(':focus').press('Tab');
+        expect(
+          await page.evaluate(() => Boolean(document.activeElement?.closest('[role="dialog"]'))),
+        ).toBe(true);
+      }
+
+      const draftName = 'Ч'.repeat(100);
+      await nameField.fill(draftName);
+      await codeField.fill(code);
+      await descriptionField.fill(description);
+      await durationField.fill('480');
+      await expectNoHorizontalOverflow(page);
+      expect(await dialog.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(
+        true,
+      );
+      await dialog.getByRole('button', { name: 'Создать', exact: true }).click();
+      await expect(dialog.getByRole('alert')).toContainText('Этот код уже занят');
+      await expect(codeField).toHaveAttribute('aria-invalid', 'true');
+      await expect(nameField).toHaveValue(draftName);
+      await expect(codeField).toHaveValue(code);
+      await expect(descriptionField).toHaveValue(description);
+      await expect(durationField).toHaveValue('480');
+      await expectNoHorizontalOverflow(page);
+      await page.keyboard.press('Escape');
+      await expect(dialog).not.toBeVisible();
+      await expect(createButton).toBeFocused();
+      await createButton.click();
+      await expect(dialog).toBeVisible();
+      await expect(nameField).toBeFocused();
+      await expect(nameField).toHaveValue('');
+      await expect(codeField).toHaveValue('');
+      await expect(descriptionField).toHaveValue('');
+      await expect(durationField).toHaveValue('');
+      await dialog.getByRole('button', { name: 'Закрыть', exact: true }).click();
+      await expect(dialog).not.toBeVisible();
+      const publicLink = page.getByRole('link', { name: 'Открыть страницу записи' });
+      await expect(publicLink).toHaveAttribute('href', `/book/${code}`);
+      await publicLink.click();
+      await expect(page.getByRole('heading', { name, exact: true })).toBeVisible();
+      await expectNoHorizontalOverflow(page);
+    } finally {
+      await server.stop();
+      await rm(directory, { recursive: true, force: true });
+    }
+  });
+}
 
 test('320px: conflict refreshes availability without choosing a replacement and preserves long guest data', async ({
   page,
@@ -242,15 +245,11 @@ test('320px: conflict refreshes availability without choosing a replacement and 
     await page.locator('.slot-list button').first().press('Enter');
     await expect(page.getByLabel('Имя')).toHaveValue(name);
     await expect(page.getByLabel('Заметка')).toHaveValue('Д'.repeat(2000));
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
+    await expectNoHorizontalOverflow(page);
     await page.getByRole('button', { name: 'Подтвердить запись', exact: true }).click();
     await expect(page).toHaveURL(/\/bookings\/2$/);
     await expect(page.getByRole('heading', { name: 'Запись подтверждена' })).toBeVisible();
-    expect(
-      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
-    ).toBe(true);
+    await expectNoHorizontalOverflow(page);
     await page.reload();
     await expect(page.getByText(email, { exact: true })).toBeVisible();
   } finally {

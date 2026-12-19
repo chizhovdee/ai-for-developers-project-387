@@ -28,6 +28,16 @@ function renderApp(initialLocation = '/') {
   return renderRoute(initialLocation);
 }
 
+async function openCreateTypeDialog() {
+  renderApp('/owner/types');
+  fireEvent.click(await screen.findByRole('button', { name: 'Создать тип встречи' }));
+  return within(await screen.findByRole('dialog', { name: 'Новый тип встречи' }));
+}
+
+function expectBefore(first: Node, second: Node) {
+  expect(first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+}
+
 for (const location of ['/book', '/owner/types']) {
   test(`${location}: карточка показывает длительность перед описанием и настоящую ссылку действия`, async () => {
     vi.stubGlobal(
@@ -48,10 +58,7 @@ for (const location of ['/book', '/owner/types']) {
     );
     renderApp(location);
     const duration = await screen.findByText('Длительность · 15 мин');
-    expect(
-      duration.compareDocumentPosition(screen.getByText('Первый звонок')) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expectBefore(duration, screen.getByText('Первый звонок'));
     expect(
       screen
         .getByRole('link', { name: location === '/book' ? 'Подробнее' : 'Открыть страницу записи' })
@@ -266,16 +273,11 @@ for (const location of ['/book', '/owner/types']) {
 }
 
 test('форма нового типа: поля идут от названия к длительности, автофокус на названии', async () => {
-  renderApp('/owner/types');
-  fireEvent.click(await screen.findByRole('button', { name: 'Создать тип встречи' }));
-  const dialog = within(await screen.findByRole('dialog', { name: 'Новый тип встречи' }));
+  const dialog = await openCreateTypeDialog();
   const labels = ['Название', 'Публичный код', 'Описание', 'Длительность, минуты'];
   const controls = labels.map((label) => dialog.getByLabelText(label));
   for (let index = 0; index < controls.length - 1; index++) {
-    expect(
-      controls[index]!.compareDocumentPosition(controls[index + 1]!) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
+    expectBefore(controls[index]!, controls[index + 1]!);
   }
   expect(controls[0]!.getAttribute('id')).toBe('name');
   expect(controls[0]!.getAttribute('name')).toBe('name');
@@ -286,23 +288,19 @@ test('форма нового типа: поля идут от названия 
 });
 
 test('форма нового типа: пояснение о коде под полем кода, ограничения остаются в форме', async () => {
-  renderApp('/owner/types');
-  fireEvent.click(await screen.findByRole('button', { name: 'Создать тип встречи' }));
-  const dialog = within(await screen.findByRole('dialog', { name: 'Новый тип встречи' }));
+  const dialog = await openCreateTypeDialog();
   const name = dialog.getByLabelText('Название');
   const code = dialog.getByLabelText('Публичный код');
   const description = dialog.getByLabelText('Описание');
   const codeHint = dialog.getByText(/1–64 строчных латинских/);
   expect(codeHint.textContent).toContain('одиночные дефисы внутри');
-  expect(code.compareDocumentPosition(codeHint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(
-    codeHint.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING,
-  ).toBeTruthy();
-  expect(name.compareDocumentPosition(codeHint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expectBefore(code, codeHint);
+  expectBefore(codeHint, description);
+  expectBefore(name, codeHint);
   const constraints = dialog.getByText(/Название до 100/);
   expect(constraints.textContent).toContain('описание до 2000 символов');
   expect(constraints.textContent).toContain('Длительность 5–480 минут, шаг 5');
-  expect(name.compareDocumentPosition(constraints) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expectBefore(name, constraints);
 });
 
 test('ошибка занятого кода сохраняет черновик; отмена сбрасывает, успех закрывает и обновляет список', async () => {
