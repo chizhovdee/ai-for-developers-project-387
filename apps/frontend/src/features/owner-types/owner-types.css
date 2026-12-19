@@ -2,3 +2,8 @@
   display: grid;
   gap: 18px;
 }
+
+.owner-type-hint {
+  margin: 0;
+  overflow-wrap: anywhere;
+}

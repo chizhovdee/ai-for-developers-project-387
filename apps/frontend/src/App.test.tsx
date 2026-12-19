@@ -265,13 +265,53 @@ for (const location of ['/book', '/owner/types']) {
   });
 }
 
+test('форма нового типа: поля идут от названия к длительности, автофокус на названии', async () => {
+  renderApp('/owner/types');
+  fireEvent.click(await screen.findByRole('button', { name: 'Создать тип встречи' }));
+  const dialog = within(await screen.findByRole('dialog', { name: 'Новый тип встречи' }));
+  const labels = ['Название', 'Публичный код', 'Описание', 'Длительность, минуты'];
+  const controls = labels.map((label) => dialog.getByLabelText(label));
+  for (let index = 0; index < controls.length - 1; index++) {
+    expect(
+      controls[index]!.compareDocumentPosition(controls[index + 1]!) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  }
+  expect(controls[0]!.getAttribute('id')).toBe('name');
+  expect(controls[0]!.getAttribute('name')).toBe('name');
+  expect(controls[0]!.hasAttribute('data-autofocus')).toBe(true);
+  for (const control of controls.slice(1)) {
+    expect(control.hasAttribute('data-autofocus')).toBe(false);
+  }
+});
+
+test('форма нового типа: пояснение о коде под полем кода, ограничения остаются в форме', async () => {
+  renderApp('/owner/types');
+  fireEvent.click(await screen.findByRole('button', { name: 'Создать тип встречи' }));
+  const dialog = within(await screen.findByRole('dialog', { name: 'Новый тип встречи' }));
+  const name = dialog.getByLabelText('Название');
+  const code = dialog.getByLabelText('Публичный код');
+  const description = dialog.getByLabelText('Описание');
+  const codeHint = dialog.getByText(/1–64 строчных латинских/);
+  expect(codeHint.textContent).toContain('одиночные дефисы внутри');
+  expect(code.compareDocumentPosition(codeHint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(
+    codeHint.compareDocumentPosition(description) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+  expect(name.compareDocumentPosition(codeHint) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const constraints = dialog.getByText(/Название до 100/);
+  expect(constraints.textContent).toContain('описание до 2000 символов');
+  expect(constraints.textContent).toContain('Длительность 5–480 минут, шаг 5');
+  expect(name.compareDocumentPosition(constraints) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
 test('ошибка занятого кода сохраняет черновик; отмена сбрасывает, успех закрывает и обновляет список', async () => {
   renderApp('/owner/types');
   fireEvent.click(await screen.findByRole('button', { name: 'Создать тип встречи' }));
   const dialog = within(await screen.findByRole('dialog'));
   for (const [label, value] of [
-    ['Публичный код', 'review'],
     ['Название', 'Разговор'],
+    ['Публичный код', 'review'],
     ['Описание', 'Вопросы'],
     ['Длительность, минуты', '30'],
   ])
@@ -306,8 +346,11 @@ test('ошибка занятого кода сохраняет черновик
   fireEvent.click(dialog.getByRole('button', { name: 'Отмена' }));
   fireEvent.click(screen.getByRole('button', { name: 'Создать тип встречи' }));
   const fresh = within(await screen.findByRole('dialog'));
+  expect((fresh.getByLabelText('Название') as HTMLInputElement).value).toBe('');
   expect((fresh.getByLabelText('Публичный код') as HTMLInputElement).value).toBe('');
+  expect((fresh.getByLabelText('Описание') as HTMLTextAreaElement).value).toBe('');
   expect((fresh.getByLabelText('Длительность, минуты') as HTMLInputElement).value).toBe('');
+  expect(fresh.getByLabelText('Название').hasAttribute('data-autofocus')).toBe(true);
   const item = {
     id: 1,
     code: 'intro-call',
@@ -316,8 +359,8 @@ test('ошибка занятого кода сохраняет черновик
     durationMinutes: 30,
   };
   for (const [label, value] of [
-    ['Публичный код', 'intro-call'],
     ['Название', 'Знакомство'],
+    ['Публичный код', 'intro-call'],
     ['Описание', 'Первый звонок'],
     ['Длительность, минуты', '30'],
   ]) {
@@ -381,12 +424,14 @@ test('a late create response refreshes the list without closing a newly opened d
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
   fireEvent.click(screen.getByRole('button', { name: 'Создать тип встречи' }));
   dialog = within(await screen.findByRole('dialog'));
+  fireEvent.change(dialog.getByLabelText('Название'), { target: { value: 'Новый черновик' } });
   fireEvent.change(dialog.getByLabelText('Публичный код'), { target: { value: 'new-draft' } });
   created = true;
   respond(Response.json(item, { status: 201 }));
   await waitFor(() =>
     expect(screen.getByRole('heading', { name: 'Поздний ответ', hidden: true })).toBeDefined(),
   );
+  expect((screen.getByLabelText('Название') as HTMLInputElement).value).toBe('Новый черновик');
   expect((screen.getByLabelText('Публичный код') as HTMLInputElement).value).toBe('new-draft');
   expect(screen.getByRole('dialog')).toBeDefined();
 });
