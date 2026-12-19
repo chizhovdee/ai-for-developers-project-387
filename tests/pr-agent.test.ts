@@ -338,4 +338,11 @@ if (args.includes('POST')) {
     expect(workflow).toContain('< /dev/null | tee "$RUNNER_TEMP/opencode-review.jsonl"');
     expect(workflow).toContain('set -euo pipefail');
   });
+
+  it('treats a denied tool as an evidence limit instead of retrying until timeout', async () => {
+    const workflow = await readFile('.github/workflows/opencode-review.yml', 'utf8');
+    expect(workflow).toContain('A denied tool is a final boundary: do not retry it');
+    expect(workflow).toContain('Read general PR comments with gh pr view');
+    expect(workflow).toContain('Finish the review with available evidence');
+  });
 });
