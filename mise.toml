@@ -92,7 +92,7 @@ run = "pnpm --filter @calendar/backend start"
 description = "Lint code and our workflows, and validate Git hook configuration"
 run = [
   "pnpm exec oxlint --deny-warnings .",
-  "jactionlint --shellcheck= --pyflakes= .github/workflows/quality.yml .github/workflows/opencode.yml .github/workflows/opencode-triage.yml .github/workflows/opencode-review.yml",
+  "jactionlint --shellcheck= --pyflakes= .github/workflows/quality.yml .github/workflows/opencode.yml .github/workflows/opencode-triage.yml .github/workflows/opencode-review.yml .github/workflows/opencode-audit.yml",
   "hk validate",
 ]
 
