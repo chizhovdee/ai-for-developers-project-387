@@ -4,6 +4,12 @@
       "permissions": [
         { "action": "*", "resource": "*", "effect": "deny" },
         { "action": "read", "resource": "*", "effect": "allow" },
+        {
+          "action": "shell",
+          "resource": "gh repo view --json nameWithOwner",
+          "effect": "allow"
+        },
+        { "action": "shell", "resource": "gh label list *", "effect": "allow" },
         { "action": "shell", "resource": "gh issue list *", "effect": "allow" },
         { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
         { "action": "shell", "resource": "gh issue create *", "effect": "allow" },
