@@ -1,0 +1,29 @@
+{
+  "agents": {
+    "plan": {
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "gh issue list *", "effect": "allow" },
+        { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
+        { "action": "shell", "resource": "gh issue create *", "effect": "allow" },
+        { "action": "shell", "resource": "gh issue comment *", "effect": "allow" }
+      ]
+    }
+  },
+  "mcp": {
+    "servers": {
+      "render": {
+        "type": "remote",
+        "url": "https://mcp.render.com/mcp",
+        "oauth": false,
+        "disabled": true
+      },
+      "playwright": {
+        "type": "local",
+        "command": ["pnpm", "exec", "playwright-mcp"],
+        "disabled": true
+      }
+    }
+  }
+}
