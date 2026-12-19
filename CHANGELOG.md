@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.2](https://github.com/chizhovdee/ai-for-developers-project-387/compare/v0.6.1...v0.6.2) (2026-12-19)
+
+
+### Bug Fixes
+
+* **ci:** увеличить лимит OpenCode для реализации ([#15](https://github.com/chizhovdee/ai-for-developers-project-387/issues/15)) ([e5361e2](https://github.com/chizhovdee/ai-for-developers-project-387/commit/e5361e208a3e970e12881fba9b4cde80ac2e9720)), closes [#13](https://github.com/chizhovdee/ai-for-developers-project-387/issues/13)
+
 ## [0.6.1](https://github.com/chizhovdee/ai-for-developers-project-387/compare/v0.6.0...v0.6.1) (2026-12-19)
 
 
