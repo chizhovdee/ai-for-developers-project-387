@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/chizhovdee/ai-for-developers-project-387/compare/v0.5.0...v0.6.0) (2026-12-19)
+
+
+### Features
+
+* **frontend:** добавить меню в шапку ([#8](https://github.com/chizhovdee/ai-for-developers-project-387/issues/8)) ([bcccbac](https://github.com/chizhovdee/ai-for-developers-project-387/commit/bcccbacc9c5eb91e5bc7c7ba412d29bbd2a7a59f))
+
 ## [0.5.0](https://github.com/chizhovdee/ai-for-developers-project-387/compare/v0.4.0...v0.5.0) (2026-12-19)
 
 
