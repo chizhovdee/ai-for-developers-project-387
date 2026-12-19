@@ -38,6 +38,94 @@ jobs:
       - name: Run project checks
         run: mise run check
 
+  browser-head:
+    name: Browser evidence at PR head
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Check out exact PR head
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          persist-credentials: false
+
+      - name: Record actual checked commit
+        id: sha
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          set -euo pipefail
+          git rev-parse HEAD > "$RUNNER_TEMP/browser-head-sha.txt"
+          test "$(cat "$RUNNER_TEMP/browser-head-sha.txt")" = "$EXPECTED_SHA"
+
+      - name: Set up tools and dependencies
+        uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
+        with:
+          version: '2026.11.3'
+          cache: false
+
+      - name: Check generation before building
+        run: mise run generated:check
+
+      - name: Build production application
+        run: mise run build
+
+      - name: Prepare Chromium
+        run: mise run browser:install
+
+      - name: Run browser scenarios
+        id: browser
+        env:
+          BROWSER_EVIDENCE: 'true'
+        run: mise run test:browser
+
+      - name: Record browser result
+        if: always() && steps.sha.outcome == 'success'
+        env:
+          RESULT: ${{ steps.browser.outcome }}
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}
+        run: |
+          set -euo pipefail
+          mkdir -p playwright-report
+          cp "$RUNNER_TEMP/browser-head-sha.txt" playwright-report/head-sha.txt
+          {
+            echo "# Browser evidence"
+            echo
+            echo "Actual head SHA: $(cat playwright-report/head-sha.txt)"
+            echo "Expected PR head SHA: $EXPECTED_SHA"
+            echo "Browser result: $RESULT"
+            echo "Run: $RUN_URL"
+            echo
+            echo "Scenarios and assertions: results.json and index.html."
+            echo "Traces (including successful runs): test-results/."
+            echo "After a new push, rerun and compare the SHA before merging."
+          } > playwright-report/evidence.md
+
+      - name: Upload browser evidence
+        id: artifact
+        if: always() && steps.sha.outcome == 'success'
+        timeout-minutes: 2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-pr-${{ github.event.pull_request.number }}-${{ github.event.pull_request.head.sha }}-${{ github.run_attempt }}
+          path: |
+            playwright-report/
+            test-results/
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Link evidence in run summary
+        if: always() && steps.artifact.outcome == 'success'
+        env:
+          ARTIFACT_URL: ${{ steps.artifact.outputs.artifact-url }}
+        run: |
+          cat playwright-report/evidence.md >> "$GITHUB_STEP_SUMMARY"
+          echo "Artifact: $ARTIFACT_URL" >> "$GITHUB_STEP_SUMMARY"
+
   release:
     name: Release Please
     needs: check

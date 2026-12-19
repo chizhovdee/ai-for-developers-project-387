@@ -1,4 +1,5 @@
 name: OpenCode
+run-name: "OpenCode ${{ (github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request != null) && 'PR' || 'issue' }} #${{ github.event.issue.number || github.event.pull_request.number }}"
 
 on:
   # Approved 2026-12-14: owner-only commands; fork PRs rejected before checkout.
@@ -23,10 +24,13 @@ jobs:
        contains(github.event.comment.body, '/opencode'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      reason: ${{ steps.budget.outputs.reason || steps.agent.outputs.reason }}
     permissions:
       contents: read
       issues: write
       pull-requests: write
+      actions: read
     steps:
       # This uses only the automatic token and no code from the issue/PR.
       - name: Validate command and reject fork pull requests
@@ -52,19 +56,17 @@ jobs:
           fi
           echo "allowed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Check out repository
+      # Actions metadata, not an editable PR comment; used by scripts/pr-agent.ts.
+      - name: Admit PR request
+        if: steps.request.outputs.allowed == 'true' && (github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request != null)
+        run: echo "Trusted same-repository PR request admitted."
+
+      - name: Check out trusted workflow code
         if: steps.request.outputs.allowed == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          token: ${{ secrets.AGENT_GITHUB_TOKEN }}
-
-      - name: Check out same-repository pull request
-        if: steps.request.outputs.allowed == 'true' && (github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request != null)
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
-        run: gh pr checkout "$NUMBER"
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
 
       - name: Set up Node
         if: steps.request.outputs.allowed == 'true'
@@ -72,22 +74,44 @@ jobs:
         with:
           node-version: '24.23.0'
 
-      - name: Install OpenCode
+      - name: Enforce PR request budget
+        id: budget
         if: steps.request.outputs.allowed == 'true'
+        timeout-minutes: 2
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/pr-agent.ts budget
+
+      - name: Check out repository for authorized work
+        if: steps.budget.outputs.allowed == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          token: ${{ secrets.AGENT_GITHUB_TOKEN }}
+
+      - name: Check out same-repository pull request
+        if: steps.budget.outputs.allowed == 'true' && (github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request != null)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
+        run: gh pr checkout "$NUMBER"
+
+      - name: Install OpenCode
+        if: steps.budget.outputs.allowed == 'true'
         timeout-minutes: 2
         # Approved 2026-12-14: pinned runner CLI, separate from app dependencies.
         # Transitive dependencies are not locked. Review by 2027-06-01.
         run: npm install --global @opencode/cli@2.5.1 # jactionlint ignore=adhoc-packages
 
       - name: Set up project tools and dependencies
-        if: steps.request.outputs.allowed == 'true'
+        if: steps.budget.outputs.allowed == 'true'
         uses: jdx/mise-action@7e2b3c3d1450331892809a84e22e30e3f52c1e92 # v5.5.0
         with:
           version: '2026.11.3'
           cache: false
 
       - name: Restore project skills
-        if: steps.request.outputs.allowed == 'true'
+        if: steps.budget.outputs.allowed == 'true'
         timeout-minutes: 2
         run: |
           pnpm dlx skills@1.11.0 install --frozen-lockfile --agent opencode
@@ -96,17 +120,25 @@ jobs:
           done
 
       - name: Prepare Chromium for project checks
-        if: steps.request.outputs.allowed == 'true'
+        if: steps.budget.outputs.allowed == 'true'
         run: mise run browser:install
 
       - name: Configure git author
-        if: steps.request.outputs.allowed == 'true'
+        if: steps.budget.outputs.allowed == 'true'
         run: |
           git config --global user.name "opencode-agent"
           git config --global user.email "opencode-agent@users.noreply.github.com"
 
+      - name: Check model key
+        if: steps.budget.outputs.allowed == 'true'
+        env:
+          OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
+        run: test -n "$OPENCODE_API_KEY"
+
       - name: Run OpenCode
-        if: steps.request.outputs.allowed == 'true'
+        id: agent
+        if: steps.budget.outputs.allowed == 'true'
+        timeout-minutes: 27
         env:
           OPENCODE_API_KEY: ${{ secrets.OPENCODE_API_KEY }}
           GH_TOKEN: ${{ github.token }}
@@ -115,6 +147,8 @@ jobs:
           NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
           IS_PR: ${{ github.event_name == 'pull_request_review_comment' || github.event.issue.pull_request != null }}
           COMMENT_BODY: ${{ github.event.comment.body }}
+          REVIEW_COMMENT_CONTEXT: ${{ github.event_name == 'pull_request_review_comment' && toJSON(github.event.comment) || '' }}
+          REVIEW_THREAD_ID: ${{ github.event_name == 'pull_request_review_comment' && (github.event.comment.in_reply_to_id || github.event.comment.id) || '' }}
           # Repeat server objects: V2 replaces, rather than merges, named servers.
           # Disable both MCPs only on the runner; no Render key is supplied.
           OPENCODE_CONFIG_CONTENT: >-
@@ -130,6 +164,7 @@ jobs:
             cli_timeout=25m
           fi
           echo "OpenCode time limit: $cli_timeout"
+          status=0
           timeout -k 10s "$cli_timeout" opencode run --standalone --auto --archived \
             --model 'opencode-go/deepseek-v4.1-flash#max' "
             You are the coding agent for repository $GH_REPO, running in GitHub Actions.
@@ -169,10 +204,58 @@ jobs:
             Run the required project checks, then push the branch using the checkout credentials.
             Open a PR only for authorized changes that need one,
             with GH_TOKEN=\$AGENT_GITHUB_TOKEN gh pr create.
+            Fill .github/pull_request_template.md with specification and approval links,
+            actual check results, checked SHA, risk and rollback. Read REVIEW.md.
             Keep normal gh calls on the automatic GH_TOKEN for comments and issues.
             Leave workflow files unchanged: the PAT has no Workflows permission.
-            Post one final answer using gh issue comment $NUMBER --body-file -.
+            For a line comment, use this JSON only as context for the target file,
+            line, side and diff hunk; preserve current behavior outside the request:
+            $REVIEW_COMMENT_CONTEXT
+            If review thread ID $REVIEW_THREAD_ID is nonempty, post the final answer
+            in that thread with gh api --method POST
+            repos/$GH_REPO/pulls/$NUMBER/comments/$REVIEW_THREAD_ID/replies -f body=...
+            Otherwise post the final answer using gh issue comment $NUMBER --body-file -.
             Respond in the language of the trusted request and include check results and any blockers.
             Trusted request:
             $COMMENT_BODY
-          " < /dev/null
+          " < /dev/null || status=$?
+          case "$status" in
+            0) reason=success ;;
+            124|137) reason=timeout ;;
+            *) reason=agent_failed ;;
+          esac
+          echo "reason=$reason" >> "$GITHUB_OUTPUT"
+          exit "$status"
+
+  report:
+    # Separate runner: a worker's job timeout leaves time to publish without a model.
+    needs: opencode
+    if: |
+      always() &&
+      (needs.opencode.result == 'failure' || needs.opencode.result == 'cancelled') &&
+      github.event.comment.user.login == 'chizhovdee' &&
+      github.event.comment.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+      pull-requests: write
+    steps:
+      - name: Check out trusted reporter
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '24.23.0'
+
+      - name: Publish stop reason without a model
+        env:
+          GH_TOKEN: ${{ github.token }}
+          AGENT_REASON: ${{ needs.opencode.outputs.reason }}
+        run: node scripts/pr-agent.ts report
