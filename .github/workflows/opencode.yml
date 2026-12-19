@@ -22,7 +22,7 @@ jobs:
       (contains(github.event.comment.body, '/oc') ||
        contains(github.event.comment.body, '/opencode'))
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 30
     permissions:
       contents: read
       issues: write
@@ -125,7 +125,12 @@ jobs:
             "playwright":{"type":"local","command":["pnpm","exec","playwright-mcp"],"disabled":true}}}}
         run: |
           set -euo pipefail
-          timeout -k 10s 600s opencode run --standalone --auto --archived \
+          cli_timeout=10m
+          if [[ "$COMMENT_BODY" =~ ^[[:space:]]*/(oc|opencode)[[:space:]]+/implement-spec([[:space:]]|$) ]]; then
+            cli_timeout=25m
+          fi
+          echo "OpenCode time limit: $cli_timeout"
+          timeout -k 10s "$cli_timeout" opencode run --standalone --auto --archived \
             --model 'opencode-go/deepseek-v4.1-flash#max' "
             You are the coding agent for repository $GH_REPO, running in GitHub Actions.
             A trusted human requested work on issue or pull request #$NUMBER.
