@@ -345,4 +345,11 @@ if (args.includes('POST')) {
     expect(workflow).toContain('Read general PR comments with gh pr view');
     expect(workflow).toContain('Finish the review with available evidence');
   });
+
+  it('uses the reviewer checklist without forcing the maximum reasoning variant', async () => {
+    const workflow = await readFile('.github/workflows/opencode-review.yml', 'utf8');
+    expect(workflow).toContain("--model 'opencode-go/deepseek-v4.1-flash' --agent plan");
+    expect(workflow).toContain('Read AGENTS.md and REVIEW.md');
+    expect(workflow).not.toContain('deepseek-v4.1-flash#max');
+  });
 });
