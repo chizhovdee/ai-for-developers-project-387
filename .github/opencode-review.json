@@ -1,0 +1,46 @@
+{
+  "agents": {
+    "plan": {
+      "permissions": [
+        { "action": "*", "resource": "*", "effect": "deny" },
+        { "action": "read", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "gh pr view *", "effect": "allow" },
+        { "action": "shell", "resource": "gh pr diff *", "effect": "allow" },
+        { "action": "shell", "resource": "gh pr checks *", "effect": "allow" },
+        { "action": "shell", "resource": "gh issue view *", "effect": "allow" },
+        { "action": "shell", "resource": "gh run view *", "effect": "allow" },
+        {
+          "action": "shell",
+          "resource": "gh api repos/*/pulls/*/comments",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "gh api repos/*/pulls/*/reviews",
+          "effect": "allow"
+        },
+        { "action": "shell", "resource": "git diff *", "effect": "allow" },
+        { "action": "shell", "resource": "git log *", "effect": "allow" },
+        { "action": "shell", "resource": "git show *", "effect": "allow" },
+        { "action": "shell", "resource": "git status *", "effect": "allow" }
+      ]
+    }
+  },
+  "mcp": {
+    "servers": {
+      "render": {
+        "type": "remote",
+        "url": "https://mcp.render.com/mcp",
+        "oauth": false,
+        "disabled": true
+      },
+      "playwright": {
+        "type": "local",
+        "command": ["pnpm", "exec", "playwright-mcp"],
+        "disabled": true
+      }
+    }
+  }
+}
