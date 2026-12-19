@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.8.0](https://github.com/chizhovdee/ai-for-developers-project-387/compare/v0.7.0...v0.8.0) (2026-12-19)
+
+
+### Features
+
+* **ci:** добавить еженедельный учебный аудит ([#20](https://github.com/chizhovdee/ai-for-developers-project-387/issues/20)) ([#21](https://github.com/chizhovdee/ai-for-developers-project-387/issues/21)) ([068c27a](https://github.com/chizhovdee/ai-for-developers-project-387/commit/068c27a776153b5414b7c56edcfa23205d721db2))
+
+
+### Bug Fixes
+
+* **ci:** выполнять аудит вне plan mode ([#20](https://github.com/chizhovdee/ai-for-developers-project-387/issues/20)) ([#23](https://github.com/chizhovdee/ai-for-developers-project-387/issues/23)) ([6365e6d](https://github.com/chizhovdee/ai-for-developers-project-387/commit/6365e6d6354d0affc1b3ec6c3bd24c583071fe7f))
+* **ci:** разрешить обязательную проверку трекера ([#20](https://github.com/chizhovdee/ai-for-developers-project-387/issues/20)) ([#24](https://github.com/chizhovdee/ai-for-developers-project-387/issues/24)) ([7729056](https://github.com/chizhovdee/ai-for-developers-project-387/commit/772905662ea07f7488f33556a9fadea18b58bbb2))
+
 ## [0.7.0](https://github.com/chizhovdee/ai-for-developers-project-387/compare/v0.6.2...v0.7.0) (2026-12-19)
 
 
